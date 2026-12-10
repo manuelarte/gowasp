@@ -1,11 +1,11 @@
 package rest
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/manuelarte/pagorminator/pagepagination"
 	"github.com/manuelarte/ptrutils"
@@ -25,65 +25,57 @@ func NewComments(service postcomments.Service) CommentsHandler {
 	return CommentsHandler{service: service}
 }
 
-func (h CommentsHandler) GetPostComments(c *gin.Context, postID uint, params GetPostCommentsParams) {
+func (h CommentsHandler) GetPostComments(ctx context.Context, request GetPostCommentsRequestObject) (GetPostCommentsResponseObject, error) {
+	params := request.Params
 	pageRequest, err := pagepagination.New(
 		ptrutils.DerefOr(params.Page, 0),
 		ptrutils.DerefOr(params.Size, defaultPageRequestSize),
 	)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetPostComments400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Error creating the page request",
-		})
-
-		return
+		}, nil
 	}
 
-	postComments, err := h.service.GetAllForPostID(c, postID, pageRequest)
+	postComments, err := h.service.GetAllForPostID(ctx, request.PostID, pageRequest)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetPostComments400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Error getting the post comments",
-		})
-
-		return
+		}, nil
 	}
-	hourTime := time.Hour
-	csrfToken := uuid.New()
-	{
-		// TODO(manuelarte): I can't make axios to read the Set-Cookie header, so I'm setting it as a header
-		c.Header("X-XSRF-TOKEN", csrfToken.String())
-	}
-	c.SetCookie("XSRF-TOKEN", csrfToken.String(), int(hourTime),
-		fmt.Sprintf("/api/posts/%d/comments", postID), "localhost", false, false)
-	c.JSON(http.StatusOK, postPagePostCommentToDTO(postComments, pageRequest))
+	csrfToken := uuid.New().String()
+	cookie := (&http.Cookie{
+		Name: "XSRF-TOKEN", Value: csrfToken, MaxAge: int(time.Hour),
+		Path: fmt.Sprintf("/api/posts/%d/comments", request.PostID), Domain: "localhost",
+	}).String()
+	return GetPostComments200JSONResponse{
+		Body:    postPagePostCommentToDTO(postComments, pageRequest),
+		Headers: GetPostComments200ResponseHeaders{SetCookie: &cookie, XXSRFTOKEN: &csrfToken},
+	}, nil
 }
 
-func (h CommentsHandler) PostPostComment(c *gin.Context, postID uint) {
-	postCommentNew := PostCommentNew{}
-	if err := c.BindJSON(&postCommentNew); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+func (h CommentsHandler) PostPostComment(ctx context.Context, request PostPostCommentRequestObject) (PostPostCommentResponseObject, error) {
+	if request.Body == nil {
+		return PostPostComment400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: "request body is required",
 			Message: "Error marshalling the post comment",
-		})
-
-		return
+		}, nil
 	}
-	postComment := postCommentNewToDAO(postCommentNew, postID, time.Now())
-	err := h.service.Create(c, &postComment)
+	postComment := postCommentNewToDAO(*request.Body, request.PostID, time.Now())
+	err := h.service.Create(ctx, &postComment)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return PostPostComment400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Error creating the post comment",
-		})
-
-		return
+		}, nil
 	}
-	c.JSON(http.StatusOK, postComment)
+	return PostPostComment200JSONResponse(postCommentToDTO(&postComment)), nil
 }
 
 func postCommentNewToDAO(dto PostCommentNew, postID uint, postedAt time.Time) models.PostComment {
@@ -108,17 +100,13 @@ func postPagePostCommentToDTO(
 			TotalCount: int(totalElements),
 			TotalPages: pageRequest.TotalPages(),
 		},
-		Data: sliceutils.Transform(postComments, func(x *models.PostComment) PostComment {
-			return PostComment{
-				Comment:   x.Comment,
-				CreatedAt: x.CreatedAt,
-				ID:        x.ID,
-				PostID:    x.PostID,
-				PostedAt:  x.PostedAt,
-				UpdatedAt: x.UpdatedAt,
-				UserID:    x.UserID,
-			}
-		},
-		),
+		Data: sliceutils.Transform(postComments, postCommentToDTO),
+	}
+}
+
+func postCommentToDTO(x *models.PostComment) PostComment {
+	return PostComment{
+		Comment: x.Comment, CreatedAt: x.CreatedAt, ID: x.ID, PostID: x.PostID,
+		PostedAt: x.PostedAt, UpdatedAt: x.UpdatedAt, UserID: x.UserID,
 	}
 }

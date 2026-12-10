@@ -1,10 +1,10 @@
 package rest
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
 	"github.com/golaxo/goqrius"
 	"github.com/manuelarte/pagorminator/pagegeneric"
 	"github.com/manuelarte/pagorminator/pagepagination"
@@ -25,29 +25,28 @@ func NewPosts(service posts.Service) PostsHandler {
 	}
 }
 
-func (h PostsHandler) GetPostByID(c *gin.Context, postID uint) {
-	post, err := h.service.GetByID(c, postID)
+func (h PostsHandler) GetPostByID(ctx context.Context, request GetPostByIDRequestObject) (GetPostByIDResponseObject, error) {
+	post, err := h.service.GetByID(ctx, request.PostID)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetPostByID400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Error retrieving the post",
-		})
+		}, nil
 	}
 
-	c.JSON(http.StatusOK, postToDto(&post))
+	return GetPostByID200JSONResponse{Body: postToDto(&post)}, nil
 }
 
-func (h PostsHandler) GetPosts(c *gin.Context, params GetPostsParams) {
+func (h PostsHandler) GetPosts(ctx context.Context, request GetPostsRequestObject) (GetPostsResponseObject, error) {
+	params := request.Params
 	q, err := goqrius.Parse(ptrutils.DerefOr(params.Q, ""))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetPosts400JSONResponse{
 			Code:    http.StatusBadRequest,
 			Details: err.Error(),
 			Message: "Error parsing the q parameter",
-		})
-
-		return
+		}, nil
 	}
 
 	pageRequest, err := pagepagination.New(
@@ -56,26 +55,22 @@ func (h PostsHandler) GetPosts(c *gin.Context, params GetPostsParams) {
 		orderFrom(ptrutils.DerefOr(params.Sort, PostedAtdesc)),
 	)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetPosts400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Error creating the page request",
-		})
-
-		return
+		}, nil
 	}
-	postPage, err := h.service.GetAll(c, q, pageRequest)
+	postPage, err := h.service.GetAll(ctx, q, pageRequest)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetPosts400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Error retrieving the posts page",
-		})
-
-		return
+		}, nil
 	}
 	dto := postPageRequestToDTO(postPage, pageRequest)
-	c.JSON(http.StatusOK, dto)
+	return GetPosts200JSONResponse(dto), nil
 }
 
 func orderFrom(sortingCriteria GetPostsParamsSort) pagegeneric.Order {

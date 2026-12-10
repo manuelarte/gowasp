@@ -91,7 +91,14 @@ func run() error {
 			PostsHandler:    rest.NewPosts(postService),
 			SessionHandler:  rest.NewSession(userService),
 		}
-		rest.RegisterHandlers(r, restAPI)
+		strictAPI := rest.NewStrictHandlerWithOptions(restAPI, nil, rest.StrictGinServerOptions{
+			RequestErrorHandlerFunc: func(c *gin.Context, err error) {
+				c.JSON(http.StatusBadRequest, rest.ErrorResponse{
+					Code: http.StatusBadRequest, Message: "Invalid request body", Details: err.Error(),
+				})
+			},
+		})
+		rest.RegisterHandlers(r, strictAPI)
 	}
 
 	err = r.Run(cfg.Address)

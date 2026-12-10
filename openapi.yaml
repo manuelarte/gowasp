@@ -16,12 +16,13 @@ paths:
       tags:
         - user
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/UserCredential'
       responses:
-        "200":
+        "201":
           description: User successfully signed up.
           content:
             application/json:
@@ -47,6 +48,7 @@ paths:
       tags:
         - user
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -57,7 +59,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                $ref: '#/components/schemas/UserSession'
         "400":
           description: Username and password combination not valid
           content:
@@ -105,6 +107,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        "400":
+          description: Error retrieving user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "404":
           description: User not found
           content:
@@ -319,6 +327,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserSession'
+        "401":
+          description: User not logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "404":
           description: User not logged in
           content:

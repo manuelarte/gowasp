@@ -1,12 +1,12 @@
 package rest
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-contrib/sessions"
-	"github.com/gin-gonic/gin"
 	"github.com/golaxo/gofieldselect"
 	"github.com/manuelarte/ptrutils"
 	"github.com/sirupsen/logrus"
@@ -24,125 +24,130 @@ func NewUsers(service users.Service) UsersHandler {
 	return UsersHandler{service: service}
 }
 
-func (h UsersHandler) UserLogin(c *gin.Context) {
-	userLogin := UserCredential{}
-	if err := c.BindJSON(&userLogin); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObject) (UserLoginResponseObject, error) {
+	if request.Body == nil {
+		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: "request body is required",
 			Message: "Failed to marshal user data",
-		})
-
-		return
+		}, nil
 	}
-	userDao := userToDAO(userLogin)
-	user, err := h.service.Login(c, userDao.Username, userDao.Password)
+	userDao := userToDAO(*request.Body)
+	user, err := h.service.Login(ctx, userDao.Username, userDao.Password)
 	if err != nil {
 		logrus.Infof("Login attempt failed for User %q", userDao.Username)
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Login attempt failed",
-		})
-
-		return
+		}, nil
+	}
+	c, err := ginContext(ctx)
+	if err != nil {
+		return nil, err
 	}
 	session := sessions.Default(c)
 	userSession := userToUserSession(user)
-	userBytes, _ := json.Marshal(userSession) // #nosec G117 -- intentional
+	userBytes, err := json.Marshal(userSession) // #nosec G117 -- intentional
+	if err != nil {
+		return nil, err
+	}
 	session.Set("user", userBytes)
 	err = session.Save()
 	if err != nil {
 		logrus.Infof("Error saving session for User '%s'", user.Username)
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Error saving session",
-		})
-
-		return
+		}, nil
 	}
-	c.JSON(http.StatusOK, userSession)
 	logrus.Infof("User %q logged in", user.Username)
+	return UserLogin200JSONResponse(sessionToDTO(userSession)), nil
 }
 
-func (h UsersHandler) UserLogout(c *gin.Context) {
+func (h UsersHandler) UserLogout(ctx context.Context, _ UserLogoutRequestObject) (UserLogoutResponseObject, error) {
+	c, err := ginContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 	session := sessions.Default(c)
 	sessionUserByte, ok := session.Get("user").([]byte)
 	session.Clear()
-	_ = session.Save()
+	if err := session.Save(); err != nil {
+		return nil, err
+	}
 	var user dtos.UserSession
 	if !ok {
-		return
+		return UserLogout200Response{}, nil
 	}
-	_ = json.Unmarshal(sessionUserByte, &user)
+	if err := json.Unmarshal(sessionUserByte, &user); err != nil {
+		return nil, err
+	}
 	logrus.Infof("User %q logged out", user.Username)
+	return UserLogout200Response{}, nil
 }
 
-func (h UsersHandler) UserSignup(c *gin.Context) {
-	userSignup := UserCredential{}
-	if err := c.BindJSON(&userSignup); err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+func (h UsersHandler) UserSignup(ctx context.Context, request UserSignupRequestObject) (UserSignupResponseObject, error) {
+	if request.Body == nil {
+		return UserSignup400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: "request body is required",
 			Message: "Failed to marshal user data",
-		})
-
-		return
+		}, nil
 	}
 
-	user := userToDAO(userSignup)
-	if err := h.service.Create(c, &user); err != nil {
+	user := userToDAO(*request.Body)
+	if err := h.service.Create(ctx, &user); err != nil {
 		logrus.Infof("Signup attempt failed for User %q", user.Username)
 		// TODO(manuelarte): this error can be 400 or 500, depending on what's happening
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return UserSignup400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err, // TODO(manuelarte): we should check if we can send this information or not
+			Details: err.Error(), // TODO(manuelarte): we should check if we can send this information or not
 			Message: "Failed to register user",
-		})
-
-		return
+		}, nil
+	}
+	c, err := ginContext(ctx)
+	if err != nil {
+		return nil, err
 	}
 	session := sessions.Default(c)
-	userBytes, _ := json.Marshal(userToUserSession(user)) // #nosec G117 -- intentional
+	userBytes, err := json.Marshal(userToUserSession(user)) // #nosec G117 -- intentional
+	if err != nil {
+		return nil, err
+	}
 	session.Set("user", userBytes)
-	err := session.Save()
+	err = session.Save()
 	if err != nil {
 		logrus.Warnf("Failed to save the user's %q session: %s", user.Username, err)
-		c.JSON(http.StatusInternalServerError, ErrorResponse{
+		return UserSignup500JSONResponse{
 			Code:    http.StatusInternalServerError,
 			Message: "Failed to save the user's session",
-		})
-
-		return
+		}, nil
 	}
 	logrus.Infof("Signup for User %q completed", user.Username)
-	c.JSON(http.StatusCreated, userToDTO(gofieldselect.AllIdentifiers{}, user))
+	return UserSignup201JSONResponse(userToDTO(gofieldselect.AllIdentifiers{}, user)), nil
 }
 
-func (h UsersHandler) GetUserByID(c *gin.Context, userID uint, params GetUserByIDParams) {
-	fields, errFields := gofieldselect.Parse(ptrutils.DerefOr(params.Fields, ""))
+func (h UsersHandler) GetUserByID(ctx context.Context, request GetUserByIDRequestObject) (GetUserByIDResponseObject, error) {
+	fields, errFields := gofieldselect.Parse(ptrutils.DerefOr(request.Params.Fields, ""))
 	if errFields != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetUserByID400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: errFields,
+			Details: errFields.Error(),
 			Message: "fields query parameter not valid",
-		})
-
-		return
+		}, nil
 	}
 
-	user, err := h.service.GetByID(c, userID)
+	user, err := h.service.GetByID(ctx, request.UserID)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetUserByID400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Error getting the user",
-		})
-
-		return
+		}, nil
 	}
-	c.JSON(http.StatusOK, userToDTO(fields, user))
+	return GetUserByID200JSONResponse(userToDTO(fields, user)), nil
 }
 
 func userToDAO(u UserCredential) models.User {
@@ -173,4 +178,8 @@ func userToUserSession(u models.User) dtos.UserSession {
 		Password: u.Password,
 		IsAdmin:  u.IsAdmin,
 	}
+}
+
+func sessionToDTO(u dtos.UserSession) UserSession {
+	return UserSession{ID: u.ID, Username: u.Username, Password: u.Password, IsAdmin: u.IsAdmin}
 }

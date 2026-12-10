@@ -1,11 +1,11 @@
 package rest
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 
 	"github.com/gin-contrib/sessions"
-	"github.com/gin-gonic/gin"
 
 	"github.com/manuelarte/gowasp/internal/api/dtos"
 	"github.com/manuelarte/gowasp/internal/users"
@@ -19,26 +19,28 @@ func NewSession(service users.Service) SessionHandler {
 	return SessionHandler{service: service}
 }
 
-func (s SessionHandler) GetSession(c *gin.Context) {
+func (s SessionHandler) GetSession(ctx context.Context, _ GetSessionRequestObject) (GetSessionResponseObject, error) {
+	c, err := ginContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 	session := sessions.Default(c)
 	userJSON, ok := session.Get("user").([]byte)
 	if !ok {
-		c.JSON(http.StatusUnauthorized, ErrorResponse{
-			Code:    http.StatusNotFound,
+		return GetSession401JSONResponse{
+			Code:    http.StatusUnauthorized,
 			Message: "User not logged in",
-		})
-
-		return
+		}, nil
 	}
 
 	var user dtos.UserSession
 	if err := json.Unmarshal(userJSON, &user); err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{
-			Code:    http.StatusNotFound,
+		return GetSession500JSONResponse{
+			Code:    http.StatusInternalServerError,
 			Details: err.Error(),
 			Message: "Error parsing the user session",
-		})
+		}, nil
 	}
 
-	c.JSON(http.StatusOK, user)
+	return GetSession200JSONResponse(sessionToDTO(user)), nil
 }
