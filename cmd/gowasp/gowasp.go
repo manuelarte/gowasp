@@ -1,8 +1,8 @@
 package main
 
 import (
-	"context"
 	"database/sql"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -29,19 +29,22 @@ import (
 //go:generate go tool oapi-codegen -config ../../cfg.yaml ../../openapi.yaml
 //go:generate go tool gospecpaths --package rest --output ../../internal/api/rest/paths.gen.go ../../openapi.yaml
 func main() {
-	ctx := context.Background()
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if err := run(); err != nil {
+		logger.Error("error running the application", "error", err)
+		os.Exit(1)
+	}
+}
 
+func run() error {
 	cfg, err := env.ParseAs[config.Config]()
 	if err != nil {
-		logger.ErrorContext(ctx, "error parsing the configuration", "error", err)
-
-		return
+		return fmt.Errorf("failed to parse config: %w", err)
 	}
 
 	db, err := config.MigrateDatabase(gowasp.MigrationsFolder)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("failed to migrate database: %w", err)
 	}
 	defer func(db *sql.DB) {
 		_ = db.Close()
@@ -49,7 +52,7 @@ func main() {
 
 	gormDB, err := gorm.Open(sqlite.New(sqlite.Config{Conn: db}), &gorm.Config{})
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("failed to open gorm database: %w", err)
 	}
 
 	_ = gormDB.Use(pagorminator.PaGorminator{})
@@ -93,10 +96,10 @@ func main() {
 
 	err = r.Run(cfg.Address)
 	if err != nil {
-		logger.ErrorContext(ctx, "error running the application", "error", err)
-
-		return
+		return fmt.Errorf("failed to run server: %w", err)
 	}
+
+	return nil
 }
 
 func configureConfigCors() cors.Config {
