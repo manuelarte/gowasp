@@ -2,7 +2,7 @@ package rest
 
 import (
 	"context"
-	"fmt"
+	"errors"
 
 	"github.com/gin-gonic/gin"
 )
@@ -19,7 +19,8 @@ var _ StrictServerInterface = API{}
 func ginContext(ctx context.Context) (*gin.Context, error) {
 	c, ok := ctx.(*gin.Context)
 	if !ok {
-		return nil, fmt.Errorf("session requires a gin context")
+		return nil, errors.New("session requires a gin context")
 	}
+
 	return c, nil
 }

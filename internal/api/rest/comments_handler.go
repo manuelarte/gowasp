@@ -25,7 +25,11 @@ func NewComments(service postcomments.Service) CommentsHandler {
 	return CommentsHandler{service: service}
 }
 
-func (h CommentsHandler) GetPostComments(ctx context.Context, request GetPostCommentsRequestObject) (GetPostCommentsResponseObject, error) {
+//nolint:nilerr // oapi-codegen
+func (h CommentsHandler) GetPostComments(
+	ctx context.Context,
+	request GetPostCommentsRequestObject,
+) (GetPostCommentsResponseObject, error) {
 	params := request.Params
 	pageRequest, err := pagepagination.New(
 		ptrutils.DerefOr(params.Page, 0),
@@ -49,16 +53,24 @@ func (h CommentsHandler) GetPostComments(ctx context.Context, request GetPostCom
 	}
 	csrfToken := uuid.New().String()
 	cookie := (&http.Cookie{
-		Name: "XSRF-TOKEN", Value: csrfToken, MaxAge: int(time.Hour),
+		SameSite: http.SameSiteLaxMode,
+		HttpOnly: true,
+		Secure:   true,
+		Name:     "XSRF-TOKEN", Value: csrfToken, MaxAge: int(time.Hour),
 		Path: fmt.Sprintf("/api/posts/%d/comments", request.PostID), Domain: "localhost",
 	}).String()
+
 	return GetPostComments200JSONResponse{
 		Body:    postPagePostCommentToDTO(postComments, pageRequest),
 		Headers: GetPostComments200ResponseHeaders{SetCookie: &cookie, XXSRFTOKEN: &csrfToken},
 	}, nil
 }
 
-func (h CommentsHandler) PostPostComment(ctx context.Context, request PostPostCommentRequestObject) (PostPostCommentResponseObject, error) {
+//nolint:nilerr // oapi-codegen
+func (h CommentsHandler) PostPostComment(
+	ctx context.Context,
+	request PostPostCommentRequestObject,
+) (PostPostCommentResponseObject, error) {
 	if request.Body == nil {
 		return PostPostComment400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -75,6 +87,7 @@ func (h CommentsHandler) PostPostComment(ctx context.Context, request PostPostCo
 			Message: "Error creating the post comment",
 		}, nil
 	}
+
 	return PostPostComment200JSONResponse(postCommentToDTO(&postComment)), nil
 }
 

@@ -22,6 +22,7 @@ type testUsers struct{}
 
 func (testUsers) Create(_ context.Context, user *models.User) error {
 	user.ID = 42
+
 	return nil
 }
 
@@ -29,6 +30,7 @@ func (testUsers) Login(_ context.Context, username, password string) (models.Use
 	if username != "alice" || password != "pass" {
 		return models.User{}, errors.New("invalid credentials")
 	}
+
 	return models.User{ID: 42, Username: username, Password: password}, nil
 }
 
@@ -36,6 +38,7 @@ func (testUsers) GetByID(_ context.Context, id uint) (models.User, error) {
 	if id != 42 {
 		return models.User{}, errors.New("user not found")
 	}
+
 	return models.User{ID: id, Username: "alice"}, nil
 }
 
@@ -49,17 +52,22 @@ func (testPosts) GetByID(_ context.Context, id uint) (models.Post, error) {
 	if id != 7 {
 		return models.Post{}, errors.New("post not found")
 	}
+
 	return models.Post{ID: id, Title: "post"}, nil
 }
 
 type testComments struct{}
 
-func (testComments) GetAllForPostID(_ context.Context, id uint, _ *pagepagination.Pagination) ([]*models.PostComment, error) {
+func (testComments) GetAllForPostID(
+	_ context.Context, id uint,
+	_ *pagepagination.Pagination,
+) ([]*models.PostComment, error) {
 	return []*models.PostComment{{ID: 8, PostID: id, Comment: "hello"}}, nil
 }
 
 func (testComments) Create(_ context.Context, comment *models.PostComment) error {
 	comment.ID = 8
+
 	return nil
 }
 
@@ -75,13 +83,14 @@ func TestStrictAPI(t *testing.T) {
 
 	request := func(method, path, body string, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 		t.Helper()
-		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req := httptest.NewRequestWithContext(t.Context(), method, path, strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		for _, c := range cookies {
 			req.AddCookie(c)
 		}
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
+
 		return rec
 	}
 	check := func(rec *httptest.ResponseRecorder, status int) map[string]any {
@@ -93,10 +102,14 @@ func TestStrictAPI(t *testing.T) {
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Fatalf("invalid JSON: %v; body = %s", err, rec.Body.String())
 		}
+
 		return body
 	}
 
-	if body := check(request(http.MethodGet, "/api/session", ""), http.StatusUnauthorized); body["code"] != float64(http.StatusUnauthorized) {
+	if body := check(
+		request(http.MethodGet, "/api/session", ""),
+		http.StatusUnauthorized,
+	); body["code"] != float64(http.StatusUnauthorized) {
 		t.Fatalf("unexpected session error: %v", body)
 	}
 	check(request(http.MethodPost, "/api/users/signup", "{"), http.StatusBadRequest)
@@ -132,18 +145,29 @@ func TestStrictAPI(t *testing.T) {
 	check(request(http.MethodGet, "/api/posts", ""), http.StatusOK)
 	check(request(http.MethodGet, "/api/posts?page=bad", ""), http.StatusBadRequest)
 	check(request(http.MethodGet, "/api/posts/7", ""), http.StatusOK)
-	if body := check(request(http.MethodGet, "/api/posts/99", ""), http.StatusBadRequest); body["details"] != "post not found" {
+	if body := check(
+		request(http.MethodGet, "/api/posts/99", ""),
+		http.StatusBadRequest); body["details"] != "post not found" {
 		t.Fatalf("unexpected post error: %v", body)
 	}
 	comments := request(http.MethodGet, "/api/posts/7/comments", "")
 	check(comments, http.StatusOK)
-	token := comments.Header().Get("X-XSRF-TOKEN")
+	token := comments.Header().Get("X-Xsrf-Token")
 	commentCookies := comments.Result().Cookies()
-	if token == "" || len(commentCookies) != 1 || commentCookies[0].Value != token || commentCookies[0].Path != "/api/posts/7/comments" {
+	if token == "" ||
+		len(commentCookies) != 1 ||
+		commentCookies[0].Value != token ||
+		commentCookies[0].Path != "/api/posts/7/comments" {
 		t.Fatalf("unexpected CSRF headers: %v", comments.Header())
 	}
 	check(request(http.MethodPost, "/api/posts/7/comments", "{"), http.StatusBadRequest)
-	comment := check(request(http.MethodPost, "/api/posts/7/comments", `{"userId":42,"comment":"hello","csrf":"123e4567-e89b-12d3-a456-426655440000"}`), http.StatusOK)
+	comment := check(
+		request(
+			http.MethodPost,
+			"/api/posts/7/comments",
+			`{"userId":42,"comment":"hello","csrf":"123e4567-e89b-12d3-a456-426655440000"}`,
+		),
+		http.StatusOK)
 	if comment["postId"] != float64(7) || comment["userId"] != float64(42) || comment["comment"] != "hello" {
 		t.Fatalf("unexpected comment response: %v", comment)
 	}

@@ -19,10 +19,11 @@ func NewSession(service users.Service) SessionHandler {
 	return SessionHandler{service: service}
 }
 
+//nolint:nilerr // oapi-codegen
 func (s SessionHandler) GetSession(ctx context.Context, _ GetSessionRequestObject) (GetSessionResponseObject, error) {
-	c, err := ginContext(ctx)
-	if err != nil {
-		return nil, err
+	c, errGinContext := ginContext(ctx)
+	if errGinContext != nil {
+		return nil, errGinContext
 	}
 	session := sessions.Default(c)
 	userJSON, ok := session.Get("user").([]byte)

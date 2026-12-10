@@ -25,7 +25,11 @@ func NewPosts(service posts.Service) PostsHandler {
 	}
 }
 
-func (h PostsHandler) GetPostByID(ctx context.Context, request GetPostByIDRequestObject) (GetPostByIDResponseObject, error) {
+//nolint:nilerr // oapi-codegen
+func (h PostsHandler) GetPostByID(
+	ctx context.Context,
+	request GetPostByIDRequestObject,
+) (GetPostByIDResponseObject, error) {
 	post, err := h.service.GetByID(ctx, request.PostID)
 	if err != nil {
 		return GetPostByID400JSONResponse{
@@ -38,6 +42,7 @@ func (h PostsHandler) GetPostByID(ctx context.Context, request GetPostByIDReques
 	return GetPostByID200JSONResponse{Body: postToDto(&post)}, nil
 }
 
+//nolint:nilerr // oapi-codegen
 func (h PostsHandler) GetPosts(ctx context.Context, request GetPostsRequestObject) (GetPostsResponseObject, error) {
 	params := request.Params
 	q, err := goqrius.Parse(ptrutils.DerefOr(params.Q, ""))
@@ -70,6 +75,7 @@ func (h PostsHandler) GetPosts(ctx context.Context, request GetPostsRequestObjec
 		}, nil
 	}
 	dto := postPageRequestToDTO(postPage, pageRequest)
+
 	return GetPosts200JSONResponse(dto), nil
 }
 

@@ -24,6 +24,7 @@ func NewUsers(service users.Service) UsersHandler {
 	return UsersHandler{service: service}
 }
 
+//nolint:nilerr // oapi-codegen
 func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObject) (UserLoginResponseObject, error) {
 	if request.Body == nil {
 		return UserLogin400JSONResponse{
@@ -36,6 +37,7 @@ func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObj
 	user, err := h.service.Login(ctx, userDao.Username, userDao.Password)
 	if err != nil {
 		logrus.Infof("Login attempt failed for User %q", userDao.Username)
+
 		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
 			Details: err.Error(),
@@ -56,6 +58,7 @@ func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObj
 	err = session.Save()
 	if err != nil {
 		logrus.Infof("Error saving session for User '%s'", user.Username)
+
 		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
 			Details: err.Error(),
@@ -63,13 +66,14 @@ func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObj
 		}, nil
 	}
 	logrus.Infof("User %q logged in", user.Username)
+
 	return UserLogin200JSONResponse(sessionToDTO(userSession)), nil
 }
 
 func (h UsersHandler) UserLogout(ctx context.Context, _ UserLogoutRequestObject) (UserLogoutResponseObject, error) {
-	c, err := ginContext(ctx)
-	if err != nil {
-		return nil, err
+	c, errGinContext := ginContext(ctx)
+	if errGinContext != nil {
+		return nil, errGinContext
 	}
 	session := sessions.Default(c)
 	sessionUserByte, ok := session.Get("user").([]byte)
@@ -85,10 +89,15 @@ func (h UsersHandler) UserLogout(ctx context.Context, _ UserLogoutRequestObject)
 		return nil, err
 	}
 	logrus.Infof("User %q logged out", user.Username)
+
 	return UserLogout200Response{}, nil
 }
 
-func (h UsersHandler) UserSignup(ctx context.Context, request UserSignupRequestObject) (UserSignupResponseObject, error) {
+//nolint:nilerr // oapi-codegen
+func (h UsersHandler) UserSignup(
+	ctx context.Context,
+	request UserSignupRequestObject,
+) (UserSignupResponseObject, error) {
 	if request.Body == nil {
 		return UserSignup400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -120,16 +129,22 @@ func (h UsersHandler) UserSignup(ctx context.Context, request UserSignupRequestO
 	err = session.Save()
 	if err != nil {
 		logrus.Warnf("Failed to save the user's %q session: %s", user.Username, err)
+
 		return UserSignup500JSONResponse{
 			Code:    http.StatusInternalServerError,
 			Message: "Failed to save the user's session",
 		}, nil
 	}
 	logrus.Infof("Signup for User %q completed", user.Username)
+
 	return UserSignup201JSONResponse(userToDTO(gofieldselect.AllIdentifiers{}, user)), nil
 }
 
-func (h UsersHandler) GetUserByID(ctx context.Context, request GetUserByIDRequestObject) (GetUserByIDResponseObject, error) {
+//nolint:nilerr // oapi-codegen
+func (h UsersHandler) GetUserByID(
+	ctx context.Context,
+	request GetUserByIDRequestObject,
+) (GetUserByIDResponseObject, error) {
 	fields, errFields := gofieldselect.Parse(ptrutils.DerefOr(request.Params.Fields, ""))
 	if errFields != nil {
 		return GetUserByID400JSONResponse{
@@ -147,6 +162,7 @@ func (h UsersHandler) GetUserByID(ctx context.Context, request GetUserByIDReques
 			Message: "Error getting the user",
 		}, nil
 	}
+
 	return GetUserByID200JSONResponse(userToDTO(fields, user)), nil
 }
 
