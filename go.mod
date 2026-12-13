@@ -12,6 +12,7 @@ require (
 	github.com/golaxo/goqrius v0.0.7
 	github.com/golaxo/gormgoqrius v0.0.4
 	github.com/google/uuid v1.6.0
+	github.com/manuelarte/embeddedswagger v0.0.0-20261207131209-fbcd88526138
 	github.com/manuelarte/pagorminator v0.3.0
 	github.com/manuelarte/ptrutils v1.0.2
 	github.com/oapi-codegen/runtime v1.9.1

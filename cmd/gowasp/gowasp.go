@@ -13,6 +13,7 @@ import (
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
+	"github.com/manuelarte/embeddedswagger"
 	"github.com/manuelarte/pagorminator"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -68,18 +69,13 @@ func run() error {
 	})
 	htmlPosts := viewhtml.NewPosts(postService, postCommentService)
 	viewhtml.RegisterPostsHandlers(r, htmlPosts)
-	{
-		sfs, _ := fs.Sub(fs.FS(gowasp.SwaggerUI), "static/swagger-ui")
-		r.StaticFS("swagger", http.FS(sfs))
+	if err := registerSwaggerHandlers(r, gowasp.OpenAPI); err != nil {
+		return fmt.Errorf("failed to register swagger handlers: %w", err)
 	}
 	{
 		sfs, _ := fs.Sub(fs.FS(gowasp.Web), "web/dist")
 		r.StaticFS("web", http.FS(sfs))
 	}
-
-	r.GET("/api/docs", func(c *gin.Context) {
-		_, _ = c.Writer.Write(gowasp.OpenAPI)
-	})
 
 	{
 		// Rest API
@@ -103,6 +99,22 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("failed to run server: %w", err)
 	}
+
+	return nil
+}
+
+func registerSwaggerHandlers(r gin.IRouter, openAPI []byte) error {
+	mux := http.NewServeMux()
+	if err := embeddedswagger.Add(embeddedswagger.Config{
+		OpenAPI:    openAPI,
+		OpenAPIURL: "/docs",
+		SwaggerURL: "/swagger",
+	}, mux); err != nil {
+		return err
+	}
+
+	r.GET("/docs", gin.WrapH(mux))
+	r.GET("/swagger/*path", gin.WrapH(mux))
 
 	return nil
 }
