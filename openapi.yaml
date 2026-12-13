@@ -5,7 +5,7 @@ info:
     name: manuelarte <https://github.com/manuelarte>
   description: GOWasp, a vulnerable application to practice ethical hacking.
   title: GOwasp
-  version: '0.0.4'
+  version: '0.0.8'
 
 paths:
   /api/users/signup:
@@ -164,6 +164,14 @@ paths:
             default: ""
             format: rfc8040
           example: "title eq 'Cats are evil'"
+        - in: query
+          name: fields
+          required: false
+          schema:
+            type: string
+            format: fields
+          description: Fields to retrieve
+          example: "title,content"
       responses:
         "200":
           description: Post page retrieved
@@ -193,6 +201,14 @@ paths:
             x-go-type: uint
           x-go-name: postID
           description: Numeric ID of the post
+        - in: query
+          name: fields
+          required: false
+          schema:
+            type: string
+            format: fields
+          description: Fields to retrieve
+          example: "title,content"
       responses:
         "200":
           description: Post retrieved
@@ -491,13 +507,6 @@ components:
       type: object
       required:
         - self
-        - id
-        - createdAt
-        - updatedAt
-        - postedAt
-        - userId
-        - title
-        - content
       properties:
         self:
           type: string

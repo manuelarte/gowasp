@@ -80,28 +80,28 @@ type PagePosts struct {
 // Post defines model for Post.
 type Post struct {
 	// Content The post content
-	Content string `json:"content"`
+	Content *string `json:"content,omitempty"`
 
 	// CreatedAt Creating time of the comment
-	CreatedAt time.Time `json:"createdAt"`
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
 
 	// ID Id of the post
-	ID uint `json:"id"`
+	ID *uint `json:"id,omitempty"`
 
 	// PostedAt Posting time of the comment
-	PostedAt time.Time `json:"postedAt"`
+	PostedAt *time.Time `json:"postedAt,omitempty"`
 
 	// Self Self link of the post
 	Self string `json:"self"`
 
 	// Title Title of the post
-	Title string `json:"title"`
+	Title *string `json:"title,omitempty"`
 
 	// UpdatedAt Updating time of the comment
-	UpdatedAt time.Time `json:"updatedAt"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 
 	// UserID Id of the user
-	UserID uint `json:"userId"`
+	UserID *uint `json:"userId,omitempty"`
 }
 
 // PostComment defines model for PostComment.
@@ -201,10 +201,19 @@ type GetPostsParams struct {
 	// Sort Sorting criteria
 	Sort *GetPostsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
 	Q    *string             `form:"q,omitempty" json:"q,omitempty"`
+
+	// Fields Fields to retrieve
+	Fields *string `form:"fields,omitempty" json:"fields,omitempty"`
 }
 
 // GetPostsParamsSort defines parameters for GetPosts.
 type GetPostsParamsSort string
+
+// GetPostByIDParams defines parameters for GetPostByID.
+type GetPostByIDParams struct {
+	// Fields Fields to retrieve
+	Fields *string `form:"fields,omitempty" json:"fields,omitempty"`
+}
 
 // GetPostCommentsParams defines parameters for GetPostComments.
 type GetPostCommentsParams struct {
@@ -237,7 +246,7 @@ type ServerInterface interface {
 	GetPosts(c *gin.Context, params GetPostsParams)
 	// get post
 	// (GET /api/posts/{postId})
-	GetPostByID(c *gin.Context, postID uint)
+	GetPostByID(c *gin.Context, postID uint, params GetPostByIDParams)
 	// get comments page
 	// (GET /api/posts/{postId}/comments)
 	GetPostComments(c *gin.Context, postID uint, params GetPostCommentsParams)
@@ -311,6 +320,14 @@ func (siw *ServerInterfaceWrapper) GetPosts(c *gin.Context) {
 		return
 	}
 
+	// ------------- Optional query parameter "fields" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fields", c.Request.URL.Query(), &params.Fields, runtime.BindQueryParameterOptions{Type: "string", Format: "fields"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter fields: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -336,6 +353,17 @@ func (siw *ServerInterfaceWrapper) GetPostByID(c *gin.Context) {
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPostByIDParams
+
+	// ------------- Optional query parameter "fields" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fields", c.Request.URL.Query(), &params.Fields, runtime.BindQueryParameterOptions{Type: "string", Format: "fields"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter fields: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -343,7 +371,7 @@ func (siw *ServerInterfaceWrapper) GetPostByID(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.GetPostByID(c, postID)
+	siw.Handler.GetPostByID(c, postID, params)
 }
 
 // GetPostComments operation middleware
@@ -579,6 +607,7 @@ func (response GetPosts400JSONResponse) VisitGetPostsResponse(w http.ResponseWri
 
 type GetPostByIDRequestObject struct {
 	PostID uint `json:"postId"`
+	Params GetPostByIDParams
 }
 
 type GetPostByIDResponseObject interface {
@@ -1069,10 +1098,11 @@ func (sh *strictHandler) GetPosts(ctx *gin.Context, params GetPostsParams) {
 }
 
 // GetPostByID operation middleware
-func (sh *strictHandler) GetPostByID(ctx *gin.Context, postID uint) {
+func (sh *strictHandler) GetPostByID(ctx *gin.Context, postID uint, params GetPostByIDParams) {
 	var request GetPostByIDRequestObject
 
 	request.PostID = postID
+	request.Params = params
 
 	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.GetPostByID(ctx, request.(GetPostByIDRequestObject))
