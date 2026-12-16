@@ -30,7 +30,7 @@ func NewPosts(service posts.Service, commentService postcomments.Service) *Posts
 
 func (h *Posts) GetStaticPostFileByName(c *gin.Context) {
 	name := c.Query("name")
-	// CWE-918: Server-Side Request Forgery (SSRF) https://cwe.mitre.org/data/definitions/918.html
+	// CWE-22: Path Traversal https://cwe.mitre.org/data/definitions/22.html
 	file, err := os.Open(fmt.Sprintf("./resources/posts/%s", name))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, rest.ErrorResponse{

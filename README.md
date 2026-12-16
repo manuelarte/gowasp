@@ -153,11 +153,11 @@ Once you're logged in, you are redirected to the [Welcome][welcome] page. There 
 
 The vulnerabilities that we are going to check in this scenario:
 
-- [SSRF](#-ssrf---server-side-request-forgery)
+- [Path traversal](#-path-traversal)
 
 To follow along, check [posts.http](./tools/posts.http)
 
-#### 📥 [SSRF - Server Side Request Forgery](https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_%28SSRF%29/)
+#### 📥 [Path traversal](https://owasp.org/www-community/attacks/Path_Traversal)
 
 If you open the network tab `developer console` in your web browser (by default F12), and **refresh the welcome page**, the program makes a call to [/posts?name=intro.txt](http://localhost:8083/posts?name=intro.txt).
 Let's check how the `GetStaticPostFileByName` method is implemented in [posts controller](./internal/api/rest/posts.go).
