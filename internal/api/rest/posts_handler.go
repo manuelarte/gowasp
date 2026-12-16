@@ -112,7 +112,11 @@ func orderFrom(sortingCriteria GetPostsParamsSort) pagegeneric.Order {
 	}
 }
 
-func postPageRequestToDTO(fields gofieldselect.Node, posts []*models.Post, pageRequest *pagepagination.Pagination) PagePosts {
+func postPageRequestToDTO(
+	fields gofieldselect.Node,
+	posts []*models.Post,
+	pageRequest *pagepagination.Pagination,
+) PagePosts {
 	totalElements, _ := pageRequest.TotalElements()
 
 	return PagePosts{

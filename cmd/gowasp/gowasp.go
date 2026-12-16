@@ -69,8 +69,8 @@ func run() error {
 	})
 	htmlPosts := viewhtml.NewPosts(postService, postCommentService)
 	viewhtml.RegisterPostsHandlers(r, htmlPosts)
-	if err := registerSwaggerHandlers(r, gowasp.OpenAPI); err != nil {
-		return fmt.Errorf("failed to register swagger handlers: %w", err)
+	if errSwaggerHandlers := registerSwaggerHandlers(r, gowasp.OpenAPI); errSwaggerHandlers != nil {
+		return fmt.Errorf("failed to register swagger handlers: %w", errSwaggerHandlers)
 	}
 	{
 		sfs, _ := fs.Sub(fs.FS(gowasp.Web), "web/dist")
