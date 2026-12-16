@@ -1,10 +1,11 @@
 package rest
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
+	"github.com/golaxo/gofieldselect"
 	"github.com/golaxo/goqrius"
 	"github.com/manuelarte/pagorminator/pagegeneric"
 	"github.com/manuelarte/pagorminator/pagepagination"
@@ -25,29 +26,41 @@ func NewPosts(service posts.Service) PostsHandler {
 	}
 }
 
-func (h PostsHandler) GetPostByID(c *gin.Context, postID uint) {
-	post, err := h.service.GetByID(c, postID)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+//nolint:nilerr // oapi-codegen
+func (h PostsHandler) GetPostByID(
+	ctx context.Context,
+	request GetPostByIDRequestObject,
+) (GetPostByIDResponseObject, error) {
+	fields, errFields := gofieldselect.Parse(ptrutils.DerefOr(request.Params.Fields, ""))
+	if errFields != nil {
+		return GetPostByID400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: errFields.Error(),
+			Message: "fields query parameter not valid",
+		}, nil
+	}
+	post, err := h.service.GetByID(ctx, request.PostID)
+	if err != nil {
+		return GetPostByID400JSONResponse{
+			Code:    http.StatusBadRequest,
+			Details: err.Error(),
 			Message: "Error retrieving the post",
-		})
+		}, nil
 	}
 
-	c.JSON(http.StatusOK, postToDto(&post))
+	return GetPostByID200JSONResponse{Body: postToDto(fields, &post)}, nil
 }
 
-func (h PostsHandler) GetPosts(c *gin.Context, params GetPostsParams) {
+//nolint:nilerr // oapi-codegen
+func (h PostsHandler) GetPosts(ctx context.Context, request GetPostsRequestObject) (GetPostsResponseObject, error) {
+	params := request.Params
 	q, err := goqrius.Parse(ptrutils.DerefOr(params.Q, ""))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetPosts400JSONResponse{
 			Code:    http.StatusBadRequest,
 			Details: err.Error(),
 			Message: "Error parsing the q parameter",
-		})
-
-		return
+		}, nil
 	}
 
 	pageRequest, err := pagepagination.New(
@@ -56,26 +69,32 @@ func (h PostsHandler) GetPosts(c *gin.Context, params GetPostsParams) {
 		orderFrom(ptrutils.DerefOr(params.Sort, PostedAtdesc)),
 	)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+		return GetPosts400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
+			Details: err.Error(),
 			Message: "Error creating the page request",
-		})
-
-		return
+		}, nil
 	}
-	postPage, err := h.service.GetAll(c, q, pageRequest)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, ErrorResponse{
+	fields, errFields := gofieldselect.Parse(ptrutils.DerefOr(request.Params.Fields, ""))
+	if errFields != nil {
+		return GetPosts400JSONResponse{
 			Code:    http.StatusBadRequest,
-			Details: err,
-			Message: "Error retrieving the posts page",
-		})
-
-		return
+			Details: errFields.Error(),
+			Message: "fields query parameter not valid",
+		}, nil
 	}
-	dto := postPageRequestToDTO(postPage, pageRequest)
-	c.JSON(http.StatusOK, dto)
+
+	postPage, err := h.service.GetAll(ctx, q, pageRequest)
+	if err != nil {
+		return GetPosts400JSONResponse{
+			Code:    http.StatusBadRequest,
+			Details: err.Error(),
+			Message: "Error retrieving the posts page",
+		}, nil
+	}
+	dto := postPageRequestToDTO(fields, postPage, pageRequest)
+
+	return GetPosts200JSONResponse(dto), nil
 }
 
 func orderFrom(sortingCriteria GetPostsParamsSort) pagegeneric.Order {
@@ -93,7 +112,11 @@ func orderFrom(sortingCriteria GetPostsParamsSort) pagegeneric.Order {
 	}
 }
 
-func postPageRequestToDTO(posts []*models.Post, pageRequest *pagepagination.Pagination) PagePosts {
+func postPageRequestToDTO(
+	fields gofieldselect.Node,
+	posts []*models.Post,
+	pageRequest *pagepagination.Pagination,
+) PagePosts {
 	totalElements, _ := pageRequest.TotalElements()
 
 	return PagePosts{
@@ -103,20 +126,22 @@ func postPageRequestToDTO(posts []*models.Post, pageRequest *pagepagination.Pagi
 			TotalCount: int(totalElements),
 			TotalPages: pageRequest.TotalPages(),
 		},
-		Data: sliceutils.Transform(posts, postToDto),
+		Data: sliceutils.Transform(posts, func(post *models.Post) Post {
+			return postToDto(fields, post)
+		}),
 	}
 }
 
-func postToDto(post *models.Post) Post {
+func postToDto(fields gofieldselect.Node, post *models.Post) Post {
 	return Post{
 		//#nosec G115
 		Self:      Paths{}.GetPostByIDEndpoint.Path(strconv.Itoa(int(post.ID))),
-		Content:   post.Content,
-		CreatedAt: post.CreatedAt,
-		ID:        post.ID,
-		PostedAt:  post.PostedAt,
-		Title:     post.Title,
-		UserID:    post.UserID,
-		UpdatedAt: post.UpdatedAt,
+		Content:   gofieldselect.Get(fields, "content", new(post.Content)),
+		CreatedAt: gofieldselect.Get(fields, "createdAt", new(post.CreatedAt)),
+		ID:        gofieldselect.Get(fields, "id", new(post.ID)),
+		PostedAt:  gofieldselect.Get(fields, "postedAt", new(post.PostedAt)),
+		Title:     gofieldselect.Get(fields, "title", new(post.Title)),
+		UserID:    gofieldselect.Get(fields, "userId", new(post.UserID)),
+		UpdatedAt: gofieldselect.Get(fields, "updatedAt", new(post.UpdatedAt)),
 	}
 }

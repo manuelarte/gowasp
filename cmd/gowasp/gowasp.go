@@ -1,8 +1,8 @@
 package main
 
 import (
-	"context"
 	"database/sql"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -13,6 +13,7 @@ import (
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-contrib/sessions/cookie"
 	"github.com/gin-gonic/gin"
+	"github.com/manuelarte/embeddedswagger"
 	"github.com/manuelarte/pagorminator"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -26,22 +27,23 @@ import (
 	"github.com/manuelarte/gowasp/internal/users"
 )
 
-//go:generate go tool oapi-codegen -config ../../cfg.yaml ../../openapi.yaml
-//go:generate go tool gospecpaths --package rest --output ../../internal/api/rest/paths.gen.go ../../openapi.yaml
 func main() {
-	ctx := context.Background()
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if err := run(); err != nil {
+		logger.Error("error running the application", "error", err)
+		os.Exit(1)
+	}
+}
 
+func run() error {
 	cfg, err := env.ParseAs[config.Config]()
 	if err != nil {
-		logger.ErrorContext(ctx, "error parsing the configuration", "error", err)
-
-		return
+		return fmt.Errorf("failed to parse config: %w", err)
 	}
 
 	db, err := config.MigrateDatabase(gowasp.MigrationsFolder)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("failed to migrate database: %w", err)
 	}
 	defer func(db *sql.DB) {
 		_ = db.Close()
@@ -49,7 +51,7 @@ func main() {
 
 	gormDB, err := gorm.Open(sqlite.New(sqlite.Config{Conn: db}), &gorm.Config{})
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("failed to open gorm database: %w", err)
 	}
 
 	_ = gormDB.Use(pagorminator.PaGorminator{})
@@ -67,18 +69,13 @@ func main() {
 	})
 	htmlPosts := viewhtml.NewPosts(postService, postCommentService)
 	viewhtml.RegisterPostsHandlers(r, htmlPosts)
-	{
-		sfs, _ := fs.Sub(fs.FS(gowasp.SwaggerUI), "static/swagger-ui")
-		r.StaticFS("swagger", http.FS(sfs))
+	if errSwaggerHandlers := registerSwaggerHandlers(r, gowasp.OpenAPI); errSwaggerHandlers != nil {
+		return fmt.Errorf("failed to register swagger handlers: %w", errSwaggerHandlers)
 	}
 	{
 		sfs, _ := fs.Sub(fs.FS(gowasp.Web), "web/dist")
 		r.StaticFS("web", http.FS(sfs))
 	}
-
-	r.GET("/api/docs", func(c *gin.Context) {
-		_, _ = c.Writer.Write(gowasp.OpenAPI)
-	})
 
 	{
 		// Rest API
@@ -88,15 +85,38 @@ func main() {
 			PostsHandler:    rest.NewPosts(postService),
 			SessionHandler:  rest.NewSession(userService),
 		}
-		rest.RegisterHandlers(r, restAPI)
+		strictAPI := rest.NewStrictHandlerWithOptions(restAPI, nil, rest.StrictGinServerOptions{
+			RequestErrorHandlerFunc: func(c *gin.Context, err error) {
+				c.JSON(http.StatusBadRequest, rest.ErrorResponse{
+					Code: http.StatusBadRequest, Message: "Invalid request body", Details: err.Error(),
+				})
+			},
+		})
+		rest.RegisterHandlers(r, strictAPI)
 	}
 
 	err = r.Run(cfg.Address)
 	if err != nil {
-		logger.ErrorContext(ctx, "error running the application", "error", err)
-
-		return
+		return fmt.Errorf("failed to run server: %w", err)
 	}
+
+	return nil
+}
+
+func registerSwaggerHandlers(r gin.IRouter, openAPI []byte) error {
+	mux := http.NewServeMux()
+	if err := embeddedswagger.Add(embeddedswagger.Config{
+		OpenAPI:    openAPI,
+		OpenAPIURL: "/docs",
+		SwaggerURL: "/swagger",
+	}, mux); err != nil {
+		return err
+	}
+
+	r.GET("/docs", gin.WrapH(mux))
+	r.GET("/swagger/*path", gin.WrapH(mux))
+
+	return nil
 }
 
 func configureConfigCors() cors.Config {

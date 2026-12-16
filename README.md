@@ -35,10 +35,11 @@ make dr
 Or without building it locally:
 
 ```bash
-docker run -p 8083:8083 ghcr.io/manuelarte/gowasp:v0.0.6
+docker run -p 8083:8083 ghcr.io/manuelarte/gowasp:v0.0.8
 ```
 
-You can find the Swagger UI in [swagger/index.html](http://localhost:8083/swagger/index.html).
+You can find the Swagger UI at [swagger/](http://localhost:8083/swagger/).
+The OpenAPI specification is available at [docs](http://localhost:8083/docs) and `/api/docs`.
 
 ## 🛠️ Application overview
 

@@ -5,7 +5,7 @@ info:
     name: manuelarte <https://github.com/manuelarte>
   description: GOWasp, a vulnerable application to practice ethical hacking.
   title: GOwasp
-  version: '0.0.4'
+  version: '0.0.8'
 
 paths:
   /api/users/signup:
@@ -16,12 +16,13 @@ paths:
       tags:
         - user
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/UserCredential'
       responses:
-        "200":
+        "201":
           description: User successfully signed up.
           content:
             application/json:
@@ -47,6 +48,7 @@ paths:
       tags:
         - user
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -57,7 +59,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                $ref: '#/components/schemas/UserSession'
         "400":
           description: Username and password combination not valid
           content:
@@ -105,6 +107,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        "400":
+          description: Error retrieving user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "404":
           description: User not found
           content:
@@ -156,6 +164,14 @@ paths:
             default: ""
             format: rfc8040
           example: "title eq 'Cats are evil'"
+        - in: query
+          name: fields
+          required: false
+          schema:
+            type: string
+            format: fields
+          description: Fields to retrieve
+          example: "title,content"
       responses:
         "200":
           description: Post page retrieved
@@ -185,6 +201,14 @@ paths:
             x-go-type: uint
           x-go-name: postID
           description: Numeric ID of the post
+        - in: query
+          name: fields
+          required: false
+          schema:
+            type: string
+            format: fields
+          description: Fields to retrieve
+          example: "title,content"
       responses:
         "200":
           description: Post retrieved
@@ -319,6 +343,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserSession'
+        "401":
+          description: User not logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         "404":
           description: User not logged in
           content:
@@ -477,13 +507,6 @@ components:
       type: object
       required:
         - self
-        - id
-        - createdAt
-        - updatedAt
-        - postedAt
-        - userId
-        - title
-        - content
       properties:
         self:
           type: string
