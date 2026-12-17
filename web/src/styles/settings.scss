@@ -8,3 +8,47 @@
 // @use 'vuetify/settings' with (
 //   $color-pack: false
 // );
+
+:root {
+  font-family: Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+}
+
+button,
+a,
+.v-card,
+.v-field,
+.v-list-item {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgba(79, 156, 249, .32);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #07111f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #203752;
+  border: 2px solid #07111f;
+  border-radius: 999px;
+}
