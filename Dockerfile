@@ -1,10 +1,10 @@
-ARG VERSION=1.25
+ARG VERSION=1.27
 
 # Build Stage
 FROM golang:${VERSION}-alpine AS builder
 # hadolint ignore=DL3018
 RUN apk --no-cache add ca-certificates dumb-init make git gcc libtool musl-dev nodejs npm \
-    && npm install -g pnpm@10.19.0
+    && npm install -g pnpm@12.14.0
 
 WORKDIR /app
 

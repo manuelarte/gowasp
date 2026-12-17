@@ -19,6 +19,14 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: stable
+      - name: Check Docker Go version
+        run: |
+          go_mod_version="$(awk '$1 == "go" { print $2; exit }' go.mod)"
+          docker_version="$(sed -n 's/^ARG VERSION=//p' Dockerfile)"
+          if [ "$go_mod_version" != "$docker_version" ]; then
+            echo "::error::Dockerfile Go version ($docker_version) does not match go.mod ($go_mod_version)"
+            exit 1
+          fi
       - name: Check go mod
         run: |
           go mod tidy
