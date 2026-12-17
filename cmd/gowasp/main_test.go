@@ -6,11 +6,76 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/manuelarte/gowasp"
 )
+
+func TestWebHandlers(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(func(c *gin.Context) {
+		c.Header("X-Test-Middleware", "applied")
+		c.Next()
+	})
+	dist := fstest.MapFS{
+		"web/dist/index.html":    {Data: []byte("<html>frontend</html>")},
+		"web/dist/assets/app.js": {Data: []byte("app")},
+		"web/dist/assets/noext":  {Data: []byte("asset")},
+		"web/dist/favicon.ico":   {Data: []byte("icon")},
+	}
+	if err := registerWebHandlers(router, dist); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		method, path, body, contentType string
+		status                          int
+	}{
+		{http.MethodGet, "/web/", "<html>frontend</html>", "text/html", http.StatusOK},
+		{http.MethodGet, "/web/posts/5", "<html>frontend</html>", "text/html", http.StatusOK},
+		{http.MethodGet, "/web/login", "<html>frontend</html>", "text/html", http.StatusOK},
+		{http.MethodHead, "/web/posts/5", "", "text/html", http.StatusOK},
+		{http.MethodGet, "/web/assets/app.js", "app", "", http.StatusOK},
+		{http.MethodGet, "/web/assets/noext", "asset", "", http.StatusOK},
+		{http.MethodGet, "/web/favicon.ico", "icon", "", http.StatusOK},
+		{http.MethodGet, "/web/assets/missing", "", "", http.StatusNotFound},
+		{http.MethodGet, "/web/assets/missing.js", "", "", http.StatusNotFound},
+		{http.MethodGet, "/web/missing.png", "", "", http.StatusNotFound},
+		{http.MethodPost, "/web/posts/5", "", "", http.StatusNotFound},
+		{http.MethodGet, "/posts/5", "", "", http.StatusNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), tt.method, tt.path, nil))
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d; body = %s", rec.Code, tt.status, rec.Body.String())
+			}
+			if tt.status == http.StatusOK && rec.Body.String() != tt.body {
+				t.Errorf("body = %q, want %q", rec.Body.String(), tt.body)
+			}
+			if tt.contentType != "" && !strings.HasPrefix(rec.Header().Get("Content-Type"), tt.contentType) {
+				t.Errorf("Content-Type = %q, want prefix %q", rec.Header().Get("Content-Type"), tt.contentType)
+			}
+			if rec.Header().Get("X-Test-Middleware") != "applied" {
+				t.Error("Gin middleware was not applied")
+			}
+		})
+	}
+}
+
+func TestWebHandlersMissingIndex(t *testing.T) {
+	router := gin.New()
+	if err := registerWebHandlers(router, fstest.MapFS{}); err == nil {
+		t.Fatal("expected an error for a missing web index")
+	}
+	if len(router.Routes()) != 0 {
+		t.Error("routes were registered despite missing web index")
+	}
+}
 
 func TestSwaggerHandlers(t *testing.T) {
 	gin.SetMode(gin.TestMode)

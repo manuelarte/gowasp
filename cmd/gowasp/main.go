@@ -1,12 +1,17 @@
 package main
 
 import (
+	"bytes"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
+	"path"
+	"strings"
+	"time"
 
 	"github.com/caarlos0/env/v11"
 	"github.com/gin-contrib/cors"
@@ -83,9 +88,8 @@ func run(logger *slog.Logger) error {
 	if errSwaggerHandlers := registerSwaggerHandlers(r, gowasp.OpenAPI); errSwaggerHandlers != nil {
 		return fmt.Errorf("failed to register swagger handlers: %w", errSwaggerHandlers)
 	}
-	{
-		sfs, _ := fs.Sub(fs.FS(gowasp.Web), "web/dist")
-		r.StaticFS("web", http.FS(sfs))
+	if errRegister := registerWebHandlers(r, gowasp.Web); errRegister != nil {
+		return fmt.Errorf("failed to register web handlers: %w", errRegister)
 	}
 
 	{
@@ -110,6 +114,34 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("failed to run server: %w", err)
 	}
+
+	return nil
+}
+
+func registerWebHandlers(r gin.IRouter, webFS fs.FS) error {
+	dist, err := fs.Sub(webFS, "web/dist")
+	if err != nil {
+		return fmt.Errorf("open web distribution: %w", err)
+	}
+	index, err := fs.ReadFile(dist, "index.html")
+	if err != nil {
+		return fmt.Errorf("read web index: %w", err)
+	}
+
+	files := http.StripPrefix("/web/", http.FileServer(http.FS(dist)))
+	handler := func(c *gin.Context) {
+		name := strings.TrimPrefix(path.Clean("/"+c.Param("filepath")), "/")
+		_, errStat := fs.Stat(dist, name)
+		if errors.Is(errStat, fs.ErrNotExist) && path.Ext(name) == "" &&
+			name != "assets" && !strings.HasPrefix(name, "assets/") {
+			http.ServeContent(c.Writer, c.Request, "index.html", time.Time{}, bytes.NewReader(index))
+
+			return
+		}
+		files.ServeHTTP(c.Writer, c.Request)
+	}
+	r.GET("/web/*filepath", handler)
+	r.HEAD("/web/*filepath", handler)
 
 	return nil
 }
