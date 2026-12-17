@@ -24,6 +24,11 @@
   const loadingPosts = ref(true)
   const postsPage = ref<Page<Post> | null>(null)
   const errorLoadingPostPage = ref<string | null>(null)
+  const placeholderCount = computed(() =>
+    postsPage.value
+      ? Math.max(postsPage.value._metadata.size - postsPage.value.data.length, 0)
+      : 0
+  )
 
   watch(page, () => {
     loadPosts()
@@ -65,8 +70,8 @@
       type="warning"
       variant="tonal"
     >
-      <template #title>Training data</template>
-      Password hash for this session: <code>{{ user?.password }}</code>
+      <template #title>Password</template>
+      Stored password value/hash for this session: <code>{{ user?.password }}</code>
     </v-alert>
 
     <div class="content-grid">
@@ -111,6 +116,13 @@
                 <v-icon icon="mdi-arrow-right" size="18" />
               </template>
             </v-list-item>
+            <v-list-item
+              v-for="placeholder in placeholderCount"
+              :key="`placeholder-${placeholder}`"
+              class="post-list-placeholder"
+              aria-hidden="true"
+              disabled
+            />
           </v-list>
 
           <v-pagination
@@ -219,6 +231,10 @@
 .post-list
   padding: 0 10px 10px
   background: transparent
+
+.post-list-placeholder
+  min-height: 72px
+  margin-bottom: 4px
 
 .post-list-item
   min-height: 72px
