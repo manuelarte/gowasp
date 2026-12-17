@@ -28,14 +28,23 @@ import (
 )
 
 func main() {
-	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	if err := run(); err != nil {
+	// Add a few default environmental attributes that always are included
+	defaultAttrs := []slog.Attr{
+		slog.String("service", "authService"),
+		slog.String("node", "auth-node-1"),
+		slog.String("environment", "production"),
+	}
+
+	// Create a Logger and apply the Default attrs to the handler
+	handler := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{AddSource: true}).WithAttrs(defaultAttrs)
+	logger := slog.New(handler)
+	if err := run(logger); err != nil {
 		logger.Error("error running the application", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func run(logger *slog.Logger) error {
 	cfg, err := env.ParseAs[config.Config]()
 	if err != nil {
 		return fmt.Errorf("failed to parse config: %w", err)

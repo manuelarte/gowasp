@@ -3,13 +3,13 @@ package rest
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-contrib/sessions"
 	"github.com/golaxo/gofieldselect"
 	"github.com/manuelarte/ptrutils"
-	"github.com/sirupsen/logrus"
 
 	"github.com/manuelarte/gowasp/internal/api/dtos"
 	"github.com/manuelarte/gowasp/internal/models"
@@ -36,7 +36,7 @@ func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObj
 	userDao := userToDAO(*request.Body)
 	user, err := h.service.Login(ctx, userDao.Username, userDao.Password)
 	if err != nil {
-		logrus.Infof("Login attempt failed for User %q", userDao.Username)
+		slog.Info("Login attempt failed", "username", userDao.Username)
 
 		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -57,7 +57,7 @@ func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObj
 	session.Set("user", userBytes)
 	err = session.Save()
 	if err != nil {
-		logrus.Infof("Error saving session for User '%s'", user.Username)
+		slog.Info("Error saving session", "username", user.Username)
 
 		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -65,7 +65,7 @@ func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObj
 			Message: "Error saving session",
 		}, nil
 	}
-	logrus.Infof("User %q logged in", user.Username)
+	slog.Info("User logged in", "username", user.Username)
 
 	return UserLogin200JSONResponse(sessionToDTO(userSession)), nil
 }
@@ -88,7 +88,7 @@ func (h UsersHandler) UserLogout(ctx context.Context, _ UserLogoutRequestObject)
 	if err := json.Unmarshal(sessionUserByte, &user); err != nil {
 		return nil, err
 	}
-	logrus.Infof("User %q logged out", user.Username)
+	slog.Info("User logged out", "username", user.Username)
 
 	return UserLogout200Response{}, nil
 }
@@ -108,7 +108,7 @@ func (h UsersHandler) UserSignup(
 
 	user := userToDAO(*request.Body)
 	if err := h.service.Create(ctx, &user); err != nil {
-		logrus.Infof("Signup attempt failed for User %q", user.Username)
+		slog.Info("Signup attempt failed", "username", user.Username)
 		// TODO(manuelarte): this error can be 400 or 500, depending on what's happening
 		return UserSignup400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -128,14 +128,14 @@ func (h UsersHandler) UserSignup(
 	session.Set("user", userBytes)
 	err = session.Save()
 	if err != nil {
-		logrus.Warnf("Failed to save the user's %q session: %s", user.Username, err)
+		slog.Warn("Failed to save the user's session", "username", user.Username, "error", err)
 
 		return UserSignup500JSONResponse{
 			Code:    http.StatusInternalServerError,
 			Message: "Failed to save the user's session",
 		}, nil
 	}
-	logrus.Infof("Signup for User %q completed", user.Username)
+	slog.Info("Signup completed", "username", user.Username)
 
 	return UserSignup201JSONResponse(userToDTO(gofieldselect.AllIdentifiers{}, user)), nil
 }
