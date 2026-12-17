@@ -1,8 +1,12 @@
 <template>
   <v-footer
     app
-    height="40"
+    class="app-footer"
+    height="44"
   >
+    <span class="footer-brand">GOWASP</span>
+    <span class="footer-separator">/</span>
+    <span class="footer-copy">Security learning lab</span>
     <a
       v-for="item in items"
       :key="item.title"
@@ -31,11 +35,28 @@
 </script>
 
 <style scoped lang="sass">
-  .social-link :deep(.v-icon)
+.app-footer
+  border-top: 1px solid rgba(var(--v-theme-primary), .10)
+  color: rgba(var(--v-theme-on-surface), .48)
+  font-size: .76rem
+
+.footer-brand
+  color: rgba(var(--v-theme-primary), .9)
+  font-weight: 800
+  letter-spacing: .08em
+
+.footer-separator
+  margin: 0 8px
+  opacity: .45
+
+.social-link
+  margin-left: auto
+
+  :deep(.v-icon)
     color: rgba(var(--v-theme-on-background), var(--v-disabled-opacity))
     text-decoration: none
     transition: .2s ease-in-out
 
-    &:hover
-      color: rgba(25, 118, 210, 1)
+  &:hover :deep(.v-icon)
+    color: rgb(var(--v-theme-primary))
 </style>

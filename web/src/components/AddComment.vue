@@ -53,46 +53,78 @@
 </script>
 
 <template>
-  <v-card title="My comment">
+  <v-card class="add-comment-card" elevation="0">
     <template #prepend>
-      <v-avatar
-        id="avatar"
-        color="brown"
-        size="large"
-      >
-        <span class="text-h5">{{ getInitials(user) }}</span>
+      <v-avatar id="avatar" color="secondary" size="44">
+        <span class="text-body-1 font-weight-bold">{{ getInitials(user) }}</span>
       </v-avatar>
+    </template>
+    <template #title>
+      <span class="comment-form-title">Add a comment</span>
     </template>
     <v-form v-model="valid" :type="submit" @submit.prevent="submit">
       <v-card-text>
         <v-textarea
           v-model="commentContent"
+          class="comment-textarea"
           clearable
           counter
-          label="Write your comment"
+          label="Share your thoughts"
           :rules="rules"
+          variant="outlined"
         />
       </v-card-text>
 
-      <v-card
+      <v-alert
         v-if="errorSaving"
-        class="mb-12"
-        color="red-lighten-2"
+        class="save-error"
+        density="compact"
+        type="error"
         variant="tonal"
       >
-        <v-card-text class="text-medium-emphasis text-caption">
-          {{ errorSaving! }}
-        </v-card-text>
-      </v-card>
+        {{ errorSaving }}
+      </v-alert>
 
-      <v-card-actions>
-        <v-btn :disabled="!valid || isSaving" type="submit">Save</v-btn>
+      <v-card-actions class="comment-actions">
+        <v-spacer />
+        <v-btn
+          class="save-button"
+          color="primary"
+          :disabled="!valid || isSaving"
+          :loading="isSaving"
+          prepend-icon="mdi-send-outline"
+          type="submit"
+        >
+          Post comment
+        </v-btn>
       </v-card-actions>
     </v-form>
   </v-card>
 </template>
 
 <style scoped lang="sass">
+.add-comment-card
+  border: 1px solid rgba(var(--v-theme-primary), .12)
+  border-radius: 16px
+  background: rgba(var(--v-theme-surface), .78)
+
+.comment-form-title
+  font-weight: 800
+
+.comment-textarea
+  margin-top: 4px
+
+.save-error
+  margin: 0 16px
+
+.comment-actions
+  padding: 8px 16px 16px
+
+.save-button
+  text-transform: none
+  letter-spacing: 0
+  border-radius: 10px
+
 #avatar
   user-select: none
 </style>

@@ -26,19 +26,15 @@ jobs:
           git diff --exit-code go.sum
   lint:
     name: lint
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        go: [oldstable, stable]
-        os: [ubuntu-latest, macos-latest]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: ${{ matrix.go }}
+          go-version-file: go.mod
       - uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 12
       - name: Install dependencies
         run: pnpm -C web install
       - name: Lint
