@@ -33,11 +33,13 @@ import (
 )
 
 func main() {
-	// Add a few default environmental attributes that always are included
+	hostname, errHostname := os.Hostname()
+	if errHostname != nil {
+		hostname = "unknown"
+	}
 	defaultAttrs := []slog.Attr{
-		slog.String("service", "authService"),
-		slog.String("node", "auth-node-1"),
-		slog.String("environment", "production"),
+		slog.String("service", "gowasp"),
+		slog.String("hostname", hostname),
 	}
 
 	// Create a Logger and apply the Default attrs to the handler
