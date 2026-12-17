@@ -33,6 +33,27 @@ jobs:
       - name: Check out the repo
         uses: actions/checkout@v7
 
+      - name: Check release tag matches OpenAPI version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          openapi_version="$(awk '
+            /^info:[[:space:]]*$/ { in_info=1; next }
+            in_info && /^[^[:space:]]/ { exit }
+            in_info && /^  version:[[:space:]]*/ {
+              sub(/^  version:[[:space:]]*/, "")
+              gsub(/^["\047]|["\047]$/, "")
+              print
+              found=1
+              exit
+            }
+            END { if (!found) exit 1 }
+          ' openapi.yaml)"
+          if [ "$RELEASE_TAG" != "$openapi_version" ]; then
+            echo "::error::Release tag ($RELEASE_TAG) does not match OpenAPI version ($openapi_version)"
+            exit 1
+          fi
+
       - name: Dockerfile lint
         uses: hadolint/hadolint-action@v3.5.0
         with:

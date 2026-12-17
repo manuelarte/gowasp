@@ -5,7 +5,7 @@ info:
     name: manuelarte <https://github.com/manuelarte>
   description: GOWasp, a vulnerable application to practice ethical hacking.
   title: GOwasp
-  version: '0.0.9'
+  version: "v0.0.9"
 
 paths:
   /api/users/signup:
