@@ -69,7 +69,9 @@ func run(logger *slog.Logger) error {
 	postCommentService := postcomments.NewService(postcomments.NewRepository(gormDB))
 
 	r := gin.Default()
+	r.ContextWithFallback = true
 	r.Use(
+		rest.LoggerMiddleware(logger),
 		cors.New(configureConfigCors()),
 		sessions.Sessions("mysession", cookie.NewStore([]byte("secret"))),
 	)

@@ -3,7 +3,6 @@ package rest
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -26,6 +25,7 @@ func NewUsers(service users.Service) UsersHandler {
 
 //nolint:nilerr // oapi-codegen
 func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObject) (UserLoginResponseObject, error) {
+	logger := LoggerFromContext(ctx)
 	if request.Body == nil {
 		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -36,7 +36,7 @@ func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObj
 	userDao := userToDAO(*request.Body)
 	user, err := h.service.Login(ctx, userDao.Username, userDao.Password)
 	if err != nil {
-		slog.Info("Login attempt failed", "username", userDao.Username)
+		logger.InfoContext(ctx, "Login attempt failed", "username", userDao.Username)
 
 		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -57,7 +57,7 @@ func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObj
 	session.Set("user", userBytes)
 	err = session.Save()
 	if err != nil {
-		slog.Info("Error saving session", "username", user.Username)
+		logger.InfoContext(ctx, "Error saving session", "username", user.Username)
 
 		return UserLogin400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -65,12 +65,13 @@ func (h UsersHandler) UserLogin(ctx context.Context, request UserLoginRequestObj
 			Message: "Error saving session",
 		}, nil
 	}
-	slog.Info("User logged in", "username", user.Username)
+	logger.InfoContext(ctx, "User logged in", "username", user.Username)
 
 	return UserLogin200JSONResponse(sessionToDTO(userSession)), nil
 }
 
 func (h UsersHandler) UserLogout(ctx context.Context, _ UserLogoutRequestObject) (UserLogoutResponseObject, error) {
+	logger := LoggerFromContext(ctx)
 	c, errGinContext := ginContext(ctx)
 	if errGinContext != nil {
 		return nil, errGinContext
@@ -88,7 +89,7 @@ func (h UsersHandler) UserLogout(ctx context.Context, _ UserLogoutRequestObject)
 	if err := json.Unmarshal(sessionUserByte, &user); err != nil {
 		return nil, err
 	}
-	slog.Info("User logged out", "username", user.Username)
+	logger.InfoContext(ctx, "User logged out", "username", user.Username)
 
 	return UserLogout200Response{}, nil
 }
@@ -98,6 +99,7 @@ func (h UsersHandler) UserSignup(
 	ctx context.Context,
 	request UserSignupRequestObject,
 ) (UserSignupResponseObject, error) {
+	logger := LoggerFromContext(ctx)
 	if request.Body == nil {
 		return UserSignup400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -108,7 +110,7 @@ func (h UsersHandler) UserSignup(
 
 	user := userToDAO(*request.Body)
 	if err := h.service.Create(ctx, &user); err != nil {
-		slog.Info("Signup attempt failed", "username", user.Username)
+		logger.InfoContext(ctx, "Signup attempt failed", "username", user.Username)
 		// TODO(manuelarte): this error can be 400 or 500, depending on what's happening
 		return UserSignup400JSONResponse{
 			Code:    http.StatusBadRequest,
@@ -128,14 +130,14 @@ func (h UsersHandler) UserSignup(
 	session.Set("user", userBytes)
 	err = session.Save()
 	if err != nil {
-		slog.Warn("Failed to save the user's session", "username", user.Username, "error", err)
+		logger.WarnContext(ctx, "Failed to save the user's session", "username", user.Username, "error", err)
 
 		return UserSignup500JSONResponse{
 			Code:    http.StatusInternalServerError,
 			Message: "Failed to save the user's session",
 		}, nil
 	}
-	slog.Info("Signup completed", "username", user.Username)
+	logger.InfoContext(ctx, "Signup completed", "username", user.Username)
 
 	return UserSignup201JSONResponse(userToDTO(gofieldselect.AllIdentifiers{}, user)), nil
 }

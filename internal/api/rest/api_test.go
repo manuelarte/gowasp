@@ -1,9 +1,11 @@
 package rest
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,6 +19,24 @@ import (
 
 	"github.com/manuelarte/gowasp/internal/models"
 )
+
+func TestLoggerMiddleware(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var output bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&output, nil))
+	router := gin.New()
+	router.ContextWithFallback = true
+	router.Use(LoggerMiddleware(logger))
+	router.GET("/", func(c *gin.Context) {
+		LoggerFromContext(c).Info("request handled")
+	})
+
+	router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
+
+	if !strings.Contains(output.String(), "msg=\"request handled\"") {
+		t.Fatalf("logger output = %q, want request log", output.String())
+	}
+}
 
 type testUsers struct{}
 
