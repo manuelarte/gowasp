@@ -21,6 +21,7 @@ import (
 	"github.com/manuelarte/gowasp"
 	"github.com/manuelarte/gowasp/internal/api/rest"
 	"github.com/manuelarte/gowasp/internal/api/viewhtml"
+	"github.com/manuelarte/gowasp/internal/assistant"
 	"github.com/manuelarte/gowasp/internal/config"
 	"github.com/manuelarte/gowasp/internal/posts"
 	"github.com/manuelarte/gowasp/internal/posts/postcomments"
@@ -84,6 +85,8 @@ func run() error {
 			CommentsHandler: rest.NewComments(postCommentService),
 			PostsHandler:    rest.NewPosts(postService),
 			SessionHandler:  rest.NewSession(userService),
+			AssistantHandler: rest.NewAssistant(postService, postCommentService,
+				assistant.NewClient(cfg.LLMURL, cfg.LLMModel, cfg.LLMAPIKey)),
 		}
 		strictAPI := rest.NewStrictHandlerWithOptions(restAPI, nil, rest.StrictGinServerOptions{
 			RequestErrorHandlerFunc: func(c *gin.Context, err error) {

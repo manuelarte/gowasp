@@ -16,6 +16,7 @@ import (
 	"github.com/manuelarte/pagorminator/pagepagination"
 
 	"github.com/manuelarte/gowasp/internal/models"
+	"gorm.io/gorm"
 )
 
 type testUsers struct{}
@@ -50,7 +51,7 @@ func (testPosts) GetAll(_ context.Context, _ goqrius.Expression, _ *pagepaginati
 
 func (testPosts) GetByID(_ context.Context, id uint) (models.Post, error) {
 	if id != 7 {
-		return models.Post{}, errors.New("post not found")
+		return models.Post{}, gorm.ErrRecordNotFound
 	}
 
 	return models.Post{ID: id, Title: "post"}, nil
@@ -147,7 +148,7 @@ func TestStrictAPI(t *testing.T) {
 	check(request(http.MethodGet, "/api/posts/7", ""), http.StatusOK)
 	if body := check(
 		request(http.MethodGet, "/api/posts/99", ""),
-		http.StatusBadRequest); body["details"] != "post not found" {
+		http.StatusBadRequest); body["details"] != gorm.ErrRecordNotFound.Error() {
 		t.Fatalf("unexpected post error: %v", body)
 	}
 	comments := request(http.MethodGet, "/api/posts/7/comments", "")

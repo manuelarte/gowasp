@@ -51,6 +51,8 @@
       <v-card-text>{{ post.content }}</v-card-text>
     </v-card>
 
+    <AskPost v-if="!isLoadingPost && !errorPost && post" :key="post.id" :post-id="post.id" />
+
     <br>
 
     <v-skeleton-loader v-if="isLoadingComments" type="card" />

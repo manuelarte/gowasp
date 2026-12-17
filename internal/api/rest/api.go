@@ -12,6 +12,7 @@ type API struct {
 	PostsHandler
 	CommentsHandler
 	SessionHandler
+	AssistantHandler
 }
 
 var _ StrictServerInterface = API{}

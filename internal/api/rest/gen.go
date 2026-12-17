@@ -215,6 +215,11 @@ type GetPostByIDParams struct {
 	Fields *string `form:"fields,omitempty" json:"fields,omitempty"`
 }
 
+// AskPostJSONBody defines parameters for AskPost.
+type AskPostJSONBody struct {
+	Question string `json:"question"`
+}
+
 // GetPostCommentsParams defines parameters for GetPostComments.
 type GetPostCommentsParams struct {
 	// Page Page to retrieve
@@ -229,6 +234,9 @@ type GetUserByIDParams struct {
 	// Fields Fields to retrieve
 	Fields *string `form:"fields,omitempty" json:"fields,omitempty"`
 }
+
+// AskPostJSONRequestBody defines body for AskPost for application/json ContentType.
+type AskPostJSONRequestBody AskPostJSONBody
 
 // PostPostCommentJSONRequestBody defines body for PostPostComment for application/json ContentType.
 type PostPostCommentJSONRequestBody = PostCommentNew
@@ -247,6 +255,9 @@ type ServerInterface interface {
 	// get post
 	// (GET /api/posts/{postId})
 	GetPostByID(c *gin.Context, postID uint, params GetPostByIDParams)
+	// Ask about a post
+	// (POST /api/posts/{postId}/ask)
+	AskPost(c *gin.Context, postID uint)
 	// get comments page
 	// (GET /api/posts/{postId}/comments)
 	GetPostComments(c *gin.Context, postID uint, params GetPostCommentsParams)
@@ -372,6 +383,31 @@ func (siw *ServerInterfaceWrapper) GetPostByID(c *gin.Context) {
 	}
 
 	siw.Handler.GetPostByID(c, postID, params)
+}
+
+// AskPost operation middleware
+func (siw *ServerInterfaceWrapper) AskPost(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "postId" -------------
+	var postID uint
+
+	err = runtime.BindStyledParameterWithOptions("simple", "postId", c.Param("postId"), &postID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter postId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AskPost(c, postID)
 }
 
 // GetPostComments operation middleware
@@ -560,6 +596,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 
 	router.GET(options.BaseURL+"/api/posts", wrapper.GetPosts)
 	router.GET(options.BaseURL+"/api/posts/:postId", wrapper.GetPostByID)
+	router.POST(options.BaseURL+"/api/posts/:postId/ask", wrapper.AskPost)
 	router.GET(options.BaseURL+"/api/posts/:postId/comments", wrapper.GetPostComments)
 	router.POST(options.BaseURL+"/api/posts/:postId/comments", wrapper.PostPostComment)
 	router.GET(options.BaseURL+"/api/session", wrapper.GetSession)
@@ -676,6 +713,101 @@ func (response GetPostByID500JSONResponse) VisitGetPostByIDResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPostRequestObject struct {
+	PostID uint `json:"postId"`
+	Body   *AskPostJSONRequestBody
+}
+
+type AskPostResponseObject interface {
+	VisitAskPostResponse(w http.ResponseWriter) error
+}
+
+type AskPost200JSONResponse struct {
+	Answer string `json:"answer"`
+}
+
+func (response AskPost200JSONResponse) VisitAskPostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPost400JSONResponse ErrorResponse
+
+func (response AskPost400JSONResponse) VisitAskPostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPost401JSONResponse ErrorResponse
+
+func (response AskPost401JSONResponse) VisitAskPostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPost404JSONResponse ErrorResponse
+
+func (response AskPost404JSONResponse) VisitAskPostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPost500JSONResponse ErrorResponse
+
+func (response AskPost500JSONResponse) VisitAskPostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskPost502JSONResponse ErrorResponse
+
+func (response AskPost502JSONResponse) VisitAskPostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(502)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -991,6 +1123,9 @@ type StrictServerInterface interface {
 	// get post
 	// (GET /api/posts/{postId})
 	GetPostByID(ctx context.Context, request GetPostByIDRequestObject) (GetPostByIDResponseObject, error)
+	// Ask about a post
+	// (POST /api/posts/{postId}/ask)
+	AskPost(ctx context.Context, request AskPostRequestObject) (AskPostResponseObject, error)
 	// get comments page
 	// (GET /api/posts/{postId}/comments)
 	GetPostComments(ctx context.Context, request GetPostCommentsRequestObject) (GetPostCommentsResponseObject, error)
@@ -1117,6 +1252,39 @@ func (sh *strictHandler) GetPostByID(ctx *gin.Context, postID uint, params GetPo
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetPostByIDResponseObject); ok {
 		if err := validResponse.VisitGetPostByIDResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AskPost operation middleware
+func (sh *strictHandler) AskPost(ctx *gin.Context, postID uint) {
+	var request AskPostRequestObject
+
+	request.PostID = postID
+
+	var body AskPostJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.AskPost(ctx, request.(AskPostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AskPost")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(AskPostResponseObject); ok {
+		if err := validResponse.VisitAskPostResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

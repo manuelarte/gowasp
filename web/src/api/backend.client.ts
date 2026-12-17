@@ -14,6 +14,7 @@ export interface ApiClient {
 
   getStaticPost: (name: string) => Promise<string>
   getPost: (id: number) => Promise<Post>
+  askPost: (id: number, question: string) => Promise<string>
   getPosts: (page: number) => Promise<Page<Post>>
   getPostComments: (postId: number) => Promise<[string, Page<Comment>]>
   postPostComment: (postId: number, comment: NewComment) => Promise<Comment>
@@ -77,6 +78,11 @@ export class HttpClient implements ApiClient {
   async getPost (id: number): Promise<Post> {
     const response = await this.client.get<Post>(`api/posts/${id}`)
     return response.data
+  }
+
+  async askPost (id: number, question: string): Promise<string> {
+    const response = await this.client.post<{ answer: string }>(`api/posts/${id}/ask`, { question })
+    return response.data.answer
   }
 
   async getPostComments (postId: number): Promise<[string, Page<Comment>]> {
