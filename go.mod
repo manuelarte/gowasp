@@ -4,8 +4,8 @@ go 1.27
 
 require (
 	github.com/caarlos0/env/v11 v11.4.2
-	github.com/gin-contrib/cors v1.7.11
-	github.com/gin-contrib/sessions v1.1.5
+	github.com/gin-contrib/cors v1.7.12
+	github.com/gin-contrib/sessions v1.1.6
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/golaxo/gofieldselect v0.0.3
