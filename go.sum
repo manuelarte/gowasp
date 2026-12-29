@@ -16,6 +16,7 @@ github.com/caarlos0/env/v11 v11.4.2 h1:fosEVW/SjFBBzATf+buI6vsAfOzXxPrchST/RNzmB
 github.com/caarlos0/env/v11 v11.4.2/go.mod h1:sH0CUPGS25jkIKlk2q4qs0c+C7y++K7W3crU70JVB/k=
 github.com/cloudwego/base64x v0.1.7 h1:NppS+Fgzg5ovhn4NkUXaDT3x9jldgH5ToMCqzBSi2zI=
 github.com/cloudwego/base64x v0.1.7/go.mod h1:Cu1PV9zfrSf7ET2tIbWbbEy7jO7HHJ13q4X2SQ8aWYg=
+github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
 github.com/dave/jennifer v1.7.1 h1:B4jJJDHelWcDhlRQxWeo0Npa/pYKBLrirAQoTN45txo=
 github.com/dave/jennifer v1.7.1/go.mod h1:nXbxhEmQfOZhWml3D1cDK5M1FLnMSozpbFN/m3RmGZc=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
@@ -34,8 +35,8 @@ github.com/gin-contrib/sessions v1.1.6 h1:8wSMl7M3vSBjGBm54/JzC8YamOH/QITOeaU7QI
 github.com/gin-contrib/sessions v1.1.6/go.mod h1:lmot9XT1bnFqKm5n0G9hDzIkJcOBJtnKKkpiDcOsjlM=
 github.com/gin-contrib/sse v1.2.1 h1:VAN6YEQlc6DbKmGYzSHZ72JWk5fp4gZaDwie4+bXx7s=
 github.com/gin-contrib/sse v1.2.1/go.mod h1:9ivB3pROCxcwnwHvAoYaHLwNQMGmzCjgriA04TuNIAc=
-github.com/gin-gonic/gin v1.12.0 h1:b3YAbrZtnf8N//yjKeU2+MQsh2mY5htkZidOM7O0wG8=
-github.com/gin-gonic/gin v1.12.0/go.mod h1:VxccKfsSllpKshkBWgVgRniFFAzFb9csfngsqANjnLc=
+github.com/gin-gonic/gin v1.13.0 h1:a8uvyImj3VM1vHlkAuJB8f4/pr9CnhLzMrtb2+k3pM8=
+github.com/gin-gonic/gin v1.13.0/go.mod h1:DijFdufvGXd3nufnURJANBPLspsNSKf0Rsvc0ATWeRQ=
 github.com/go-openapi/jsonpointer v1.0.2 h1:NbW7xT2b+l7x+JefiPGDsZWsrLk1ogrz4AHK1TTzMt8=
 github.com/go-openapi/jsonpointer v1.0.2/go.mod h1:N0rI4MbNKD7xAFTiHtB+5Nhrg2j/wwYg7m7Fmb4/jk8=
 github.com/go-openapi/testify/v2 v2.8.0 h1:19QDx5b57p8KjO2E4sgs/woL4Akp+FGLRlVm2xn0Rho=
@@ -94,8 +95,8 @@ github.com/manuelarte/embeddedswagger v0.0.0-20261207131209-fbcd88526138 h1:6o1O
 github.com/manuelarte/embeddedswagger v0.0.0-20261207131209-fbcd88526138/go.mod h1:qro9AMZuZVSYuxk+aSok+hLmQ/K4q3suy53soW5wGkg=
 github.com/manuelarte/gospecpaths v0.1.0 h1:x78x8UmBGNpcSfWw72ISza2MuaZRQ0a9Xx1h4zHx3UE=
 github.com/manuelarte/gospecpaths v0.1.0/go.mod h1:zNqP/Wm4MqL3Nlfz7Xx5alPPOkXFUdng7AftmU2ySTw=
-github.com/manuelarte/pagorminator v0.3.0 h1:UmSqgj8RGjMpTk8m6QsLCLUSjukU693Xgg8BxFKjScg=
-github.com/manuelarte/pagorminator v0.3.0/go.mod h1:+RfBSM3Yjxj6IlksVZsM2oun0QdFZzRp5Y2to2+U2RU=
+github.com/manuelarte/pagorminator v0.3.1 h1:acDyWRX1RaJeTJp0hGry4n3QpCcAEdGFkSHl58PUKFI=
+github.com/manuelarte/pagorminator v0.3.1/go.mod h1:QJjht7JiCoVKjUjVswTe04wwzZvejT0w9a6qkwt7ER4=
 github.com/manuelarte/ptrutils v1.0.2 h1:YEDdPxd1p6F9JzaytpTu+XsaxWf7psKWeahZ9RZmaCE=
 github.com/manuelarte/ptrutils v1.0.2/go.mod h1:ThCS3whPljc02UlWsJ9rs215r7wqGzkSiA7dJzYta88=
 github.com/mattn/go-isatty v0.0.24 h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=
