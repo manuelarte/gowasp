@@ -6,14 +6,14 @@ require (
 	github.com/caarlos0/env/v11 v11.4.2
 	github.com/gin-contrib/cors v1.7.12
 	github.com/gin-contrib/sessions v1.1.6
-	github.com/gin-gonic/gin v1.12.0
+	github.com/gin-gonic/gin v1.13.0
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/golaxo/gofieldselect v0.0.3
 	github.com/golaxo/goqrius v0.0.9
 	github.com/golaxo/gormgoqrius v0.0.6
 	github.com/google/uuid v1.6.0
 	github.com/manuelarte/embeddedswagger v0.0.0-20261207131209-fbcd88526138
-	github.com/manuelarte/pagorminator v0.3.0
+	github.com/manuelarte/pagorminator v0.3.1
 	github.com/manuelarte/ptrutils v1.0.2
 	github.com/oapi-codegen/runtime v1.10.0
 	gorm.io/driver/sqlite v1.6.0
@@ -45,6 +45,7 @@ require (
 	github.com/jinzhu/now v1.1.5 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
+	github.com/kr/text v0.2.0 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/manuelarte/gospecpaths v0.1.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect

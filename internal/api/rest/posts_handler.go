@@ -7,8 +7,8 @@ import (
 
 	"github.com/golaxo/gofieldselect"
 	"github.com/golaxo/goqrius"
-	"github.com/manuelarte/pagorminator/pagegeneric"
 	"github.com/manuelarte/pagorminator/pagepagination"
+	"github.com/manuelarte/pagorminator/pageshared"
 	"github.com/manuelarte/ptrutils"
 
 	"github.com/manuelarte/gowasp/internal/models"
@@ -97,18 +97,18 @@ func (h PostsHandler) GetPosts(ctx context.Context, request GetPostsRequestObjec
 	return GetPosts200JSONResponse(dto), nil
 }
 
-func orderFrom(sortingCriteria GetPostsParamsSort) pagegeneric.Order {
+func orderFrom(sortingCriteria GetPostsParamsSort) pageshared.Order {
 	switch sortingCriteria {
 	case PostedAtasc:
-		return pagegeneric.Asc("posted_at")
+		return pageshared.Asc("posted_at")
 	case PostedAtdesc:
-		return pagegeneric.Desc("posted_at")
+		return pageshared.Desc("posted_at")
 	case Titleasc:
-		return pagegeneric.Asc("title")
+		return pageshared.Asc("title")
 	case Titledesc:
-		return pagegeneric.Desc("title")
+		return pageshared.Desc("title")
 	default:
-		return pagegeneric.Desc("posted_at")
+		return pageshared.Desc("posted_at")
 	}
 }
 
